@@ -1,0 +1,40 @@
+name: Generar IPA para Sideloadly
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Compilar para iOS sin firmar
+        run: flutter build ios --release --no-codesign
+
+      - name: Empaquetar IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr MesaBLE.ipa Payload
+
+      - name: Guardar IPA para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: MesaBLE-iOS
+          path: MesaBLE.ipa
+          if-no-files-found: error
